@@ -1,0 +1,3 @@
+# Place custom font files here if self-hosting
+# Current fonts are loaded from Google Fonts in index.html
+# To self-host: add .woff2 files here and update src/styles/globals.css with @font-face

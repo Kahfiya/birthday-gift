@@ -1,0 +1,2 @@
+# Place audio assets here if importing directly in components
+# For public audio files (song.mp3, sfx), use /public/audio/ instead
