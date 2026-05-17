@@ -3,13 +3,17 @@ import { useApp } from '../../context/AppContext'
 import { config } from '../../config'
 
 // ─── Singleton audio state ────────────────────────────────────
-let player = null          // Howl instance
-let playerReady = false    // true once Howl loaded the file
-let pendingPlay = false    // play was requested before ready
+let player = null
+let playerReady = false
+let pendingPlay = false
+
+// ─── Expose player for OurSong ───────────────────────────────
+export function getPlayer() { return player }
+export function isPlayerReady() { return playerReady }
 
 // ─── Init player ─────────────────────────────────────────────
 async function createPlayer(src) {
-  if (player) return  // already created
+  if (player) return
 
   let HowlClass
   try {
@@ -37,20 +41,15 @@ async function createPlayer(src) {
       player = null
     },
     onplayerror: (id, err) => {
-      // Browser blocked autoplay — try unlock on next user gesture
       console.warn('[Audio] Play error (autoplay blocked?):', err)
       player?.once('unlock', () => { player?.play() })
     },
   })
 }
 
-// ─── Play / Pause ─────────────────────────────────────────────
 function playMusic() {
   if (!player) return
-  if (!playerReady) {
-    pendingPlay = true
-    return
-  }
+  if (!playerReady) { pendingPlay = true; return }
   if (!player.playing()) {
     player.play()
     player.fade(player.volume(), 0.5, 800)
@@ -66,28 +65,25 @@ function pauseMusic() {
 
 // ─── Component ───────────────────────────────────────────────
 export default function AudioManager() {
-  const { musicPlaying } = useApp()
+  const { musicPlaying, musicMuted } = useApp()
   const initialized = useRef(false)
 
-  // Init once on mount
   useEffect(() => {
     if (initialized.current) return
     initialized.current = true
     const src = config.song?.src
-    if (src) {
-      // Small delay so it doesn't block first paint
-      setTimeout(() => createPlayer(src), 800)
-    }
+    if (src) setTimeout(() => createPlayer(src), 800)
   }, [])
 
-  // React to play/pause toggle
   useEffect(() => {
-    if (musicPlaying) {
-      playMusic()
-    } else {
-      pauseMusic()
-    }
+    if (musicPlaying) playMusic()
+    else pauseMusic()
   }, [musicPlaying])
+
+  useEffect(() => {
+    if (!player || !playerReady) return
+    player.mute(musicMuted)
+  }, [musicMuted])
 
   return null
 }

@@ -35,6 +35,7 @@ export default function App() {
   const [theme, setTheme] = useState(() => localStorage.getItem('bday-theme') || 'dark')
   const [language, setLanguage] = useState(() => localStorage.getItem('bday-lang') || 'id')
   const [musicPlaying, setMusicPlaying] = useState(false)
+  const [musicMuted, setMusicMuted] = useState(false)
   const lenisRef = useRef(null)
 
   // Persist theme
@@ -103,6 +104,7 @@ export default function App() {
     theme, setTheme,
     language, setLanguage,
     musicPlaying, setMusicPlaying,
+    musicMuted, setMusicMuted,
     lenis: lenisRef,
   }
 
@@ -137,6 +139,7 @@ export default function App() {
         {/* Main Content — staggered fade-up reveal after preloader */}
         {!loading && (
           <motion.main
+            className="pb-24 md:pb-0"
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, ease: [0.0, 0.0, 0.2, 1] }}

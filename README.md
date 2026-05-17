@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # 🎂 Romantic Birthday Website
 
 Website ulang tahun romantis, interaktif, dan mobile-friendly — dibangun dengan React + Vite.
@@ -128,3 +129,6 @@ Tanpa Firebase, guestbook menggunakan `localStorage`.
 - **Howler.js** — audio
 - **Lenis** — smooth scroll
 - **Lucide React** — icons
+=======
+# birthday-gift
+>>>>>>> bb0db8c4f8d3a095e754723b6db5a7a4d0acd5d7

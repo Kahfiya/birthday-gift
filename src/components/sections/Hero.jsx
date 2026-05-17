@@ -3,7 +3,7 @@ import { motion, useMotionValue, useTransform } from 'framer-motion'
 import { Canvas } from '@react-three/fiber'
 import { Float, Sparkles } from '@react-three/drei'
 import confetti from 'canvas-confetti'
-import { Music } from 'lucide-react'
+import { Music, VolumeX } from 'lucide-react'
 import { config } from '../../config'
 import { useApp } from '../../context/AppContext'
 import { useTranslation } from '../../i18n/translations'
@@ -11,7 +11,7 @@ import FloatingHearts3D from '../three/FloatingHearts3D'
 import MagneticButton from '../ui/MagneticButton'
 
 export default function Hero() {
-  const { musicPlaying, setMusicPlaying, language } = useApp()
+  const { musicPlaying, setMusicPlaying, musicMuted, setMusicMuted, language } = useApp()
   const tr = useTranslation(language)
   const containerRef = useRef(null)
   const mouseX = useMotionValue(0)
@@ -130,32 +130,20 @@ export default function Hero() {
         </motion.div>
       </motion.div>
 
-      {/* Music Toggle */}
+      {/* Music Mute Toggle */}
       <motion.button
         className="fixed top-4 right-4 z-50 glass rounded-full p-3 text-blush-pink"
         whileHover={{ scale: 1.1 }}
         whileTap={{ scale: 0.9 }}
         onClick={(e) => {
           e.stopPropagation()
-          setMusicPlaying(!musicPlaying)
+          setMusicMuted(!musicMuted)
         }}
-        aria-label="Toggle music"
-        title={musicPlaying ? 'Pause music' : 'Play music'}
+        aria-label="Toggle mute"
+        title={musicMuted ? 'Unmute music' : 'Mute music'}
       >
-        {musicPlaying ? (
-          <div className="flex items-end gap-0.5 h-5 w-5">
-            {[1, 2, 3, 4].map((i) => (
-              <div
-                key={i}
-                className="eq-bar flex-1"
-                style={{
-                  '--duration': `${0.4 + i * 0.1}s`,
-                  '--max-height': `${8 + i * 4}px`,
-                  height: '4px',
-                }}
-              />
-            ))}
-          </div>
+        {musicMuted ? (
+          <VolumeX size={18} />
         ) : (
           <Music size={18} />
         )}

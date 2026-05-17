@@ -7,6 +7,8 @@ export const AppContext = createContext({
   setLanguage: () => {},
   musicPlaying: false,
   setMusicPlaying: () => {},
+  musicMuted: false,
+  setMusicMuted: () => {},
   lenis: null,
 })
 

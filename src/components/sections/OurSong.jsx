@@ -4,59 +4,50 @@ import { Play, Pause, SkipBack, Volume2, VolumeX } from 'lucide-react'
 import { config } from '../../config'
 import { useApp } from '../../context/AppContext'
 import { useTranslation } from '../../i18n/translations'
+import { getPlayer, isPlayerReady } from '../ui/AudioManager'
 
 export default function OurSong() {
-  const { language } = useApp()
+  const { language, musicPlaying, setMusicPlaying, musicMuted, setMusicMuted } = useApp()
   const tr = useTranslation(language)
-  const [playing, setPlaying] = useState(false)
   const [progress, setProgress] = useState(0)
-  const [duration, setDuration] = useState(0)
-  const [muted, setMuted] = useState(false)
   const [currentTime, setCurrentTime] = useState(0)
-  const audioRef = useRef(null)
+  const [duration, setDuration] = useState(0)
   const titleRef = useRef(null)
+  const rafRef = useRef(null)
   const inView = useInView(titleRef, { once: true })
 
+  // Poll Howler player for progress
   useEffect(() => {
-    const audio = audioRef.current
-    if (!audio) return
-    const onTimeUpdate = () => {
-      setCurrentTime(audio.currentTime)
-      setProgress((audio.currentTime / audio.duration) * 100 || 0)
+    const tick = () => {
+      const p = getPlayer()
+      if (p && isPlayerReady()) {
+        const ct = p.seek() || 0
+        const dur = p.duration() || 0
+        setCurrentTime(ct)
+        setDuration(dur)
+        setProgress(dur ? (ct / dur) * 100 : 0)
+      }
+      rafRef.current = requestAnimationFrame(tick)
     }
-    const onLoaded = () => setDuration(audio.duration)
-    const onEnded = () => setPlaying(false)
-    audio.addEventListener('timeupdate', onTimeUpdate)
-    audio.addEventListener('loadedmetadata', onLoaded)
-    audio.addEventListener('ended', onEnded)
-    return () => {
-      audio.removeEventListener('timeupdate', onTimeUpdate)
-      audio.removeEventListener('loadedmetadata', onLoaded)
-      audio.removeEventListener('ended', onEnded)
-    }
+    rafRef.current = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(rafRef.current)
   }, [])
 
-  const togglePlay = () => {
-    const audio = audioRef.current
-    if (!audio) return
-    if (playing) { audio.pause() } else { audio.play() }
-    setPlaying(!playing)
-  }
+  const togglePlay = () => setMusicPlaying(!musicPlaying)
 
   const seek = (e) => {
-    const audio = audioRef.current
-    if (!audio) return
+    const p = getPlayer()
+    if (!p || !isPlayerReady()) return
     const rect = e.currentTarget.getBoundingClientRect()
     const pct = (e.clientX - rect.left) / rect.width
-    audio.currentTime = pct * audio.duration
+    p.seek(pct * p.duration())
   }
 
   const restart = () => {
-    const audio = audioRef.current
-    if (!audio) return
-    audio.currentTime = 0
-    audio.play()
-    setPlaying(true)
+    const p = getPlayer()
+    if (!p || !isPlayerReady()) return
+    p.seek(0)
+    if (!musicPlaying) setMusicPlaying(true)
   }
 
   const fmt = (s) => {
@@ -68,8 +59,6 @@ export default function OurSong() {
 
   return (
     <section className="py-24 px-4" id="our-song">
-      <audio ref={audioRef} src={config.song.src} muted={muted} preload="metadata" />
-
       <div className="max-w-2xl mx-auto">
         {/* Title */}
         <motion.div
@@ -96,8 +85,8 @@ export default function OurSong() {
             {/* Album Art — vinyl disc */}
             <motion.div
               className="relative w-44 h-44 flex-shrink-0"
-              animate={playing ? { rotate: 360 } : { rotate: 0 }}
-              transition={playing ? { duration: 8, repeat: Infinity, ease: 'linear' } : { duration: 0.5 }}
+              animate={musicPlaying ? { rotate: 360 } : { rotate: 0 }}
+              transition={musicPlaying ? { duration: 8, repeat: Infinity, ease: 'linear' } : { duration: 0.5 }}
             >
               <div className="w-full h-full rounded-full overflow-hidden border-4 border-rose-gold/30 shadow-xl shadow-rose-gold/20">
                 <img
@@ -111,12 +100,10 @@ export default function OurSong() {
                   }}
                 />
               </div>
-              {/* Vinyl center hole */}
               <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                 <div className="w-8 h-8 rounded-full bg-gray-900 border-2 border-rose-gold/30" />
               </div>
-              {/* Glow ring when playing */}
-              {playing && (
+              {musicPlaying && (
                 <div className="absolute inset-0 rounded-full animate-pulse-glow pointer-events-none" />
               )}
             </motion.div>
@@ -138,7 +125,6 @@ export default function OurSong() {
                   className="h-full rounded-full"
                   style={{ width: `${progress}%`, background: 'linear-gradient(90deg, #B76E79, #FFB6C1)' }}
                 />
-                {/* Heart scrubber */}
                 <div
                   className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 text-rose-gold text-sm pointer-events-none"
                   style={{ left: `${Math.max(0, Math.min(100, progress))}%` }}
@@ -170,9 +156,9 @@ export default function OurSong() {
                   whileHover={{ scale: 1.1 }}
                   whileTap={{ scale: 0.9 }}
                   onClick={togglePlay}
-                  aria-label={playing ? 'Pause' : 'Play'}
+                  aria-label={musicPlaying ? 'Pause' : 'Play'}
                 >
-                  {playing
+                  {musicPlaying
                     ? <Pause size={22} className="text-white" />
                     : <Play size={22} className="text-white ml-0.5" />
                   }
@@ -182,15 +168,15 @@ export default function OurSong() {
                   className="text-blush-pink/60 hover:text-blush-pink transition-colors"
                   whileHover={{ scale: 1.1 }}
                   whileTap={{ scale: 0.9 }}
-                  onClick={() => setMuted(!muted)}
-                  aria-label={muted ? 'Unmute' : 'Mute'}
+                  onClick={() => setMusicMuted(!musicMuted)}
+                  aria-label={musicMuted ? 'Unmute' : 'Mute'}
                 >
-                  {muted ? <VolumeX size={20} /> : <Volume2 size={20} />}
+                  {musicMuted ? <VolumeX size={20} /> : <Volume2 size={20} />}
                 </motion.button>
               </div>
 
               {/* Equalizer bars when playing */}
-              {playing && (
+              {musicPlaying && (
                 <div className="flex justify-center items-end gap-1 mt-4 h-6">
                   {[1,2,3,4,5,6,7].map(i => (
                     <div
@@ -217,7 +203,7 @@ export default function OurSong() {
             animate={inView ? { opacity: 1 } : {}}
             transition={{ delay: 0.4 }}
           >
-            <LyricsDisplay currentTime={currentTime} lyrics={config.song.lyrics} playing={playing} />
+            <LyricsDisplay currentTime={currentTime} lyrics={config.song.lyrics} playing={musicPlaying} />
           </motion.div>
         )}
       </div>
@@ -227,7 +213,6 @@ export default function OurSong() {
 
 function LyricsDisplay({ currentTime, lyrics, playing }) {
   const activeLine = [...lyrics].reverse().find(l => currentTime >= l.time)
-
   return (
     <motion.p
       key={activeLine?.text}
